@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Accounting Engine Desktop</title>
+<style>
+  :root{
+    --bg:#0f1720; --panel:#161f2b; --panel2:#1c2736; --line:#2a3747;
+    --text:#e6edf3; --muted:#8b9baf; --accent:#3b82f6; --accent2:#22c55e;
+    --warn:#f59e0b; --danger:#ef4444; --good:#22c55e;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg);color:var(--text);font-size:14px}
+  header{display:flex;align-items:center;gap:14px;padding:14px 20px;
+    border-bottom:1px solid var(--line);background:linear-gradient(180deg,#182230,#141c28)}
+  header .logo{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,var(--accent),#2563eb);
+    display:flex;align-items:center;justify-content:center;font-weight:800}
+  header h1{font-size:16px;margin:0}
+  header .sub{color:var(--muted);font-size:12px}
+  .cards{display:flex;gap:12px;margin-left:auto}
+  .card{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 14px;text-align:center}
+  .card .v{font-size:18px;font-weight:700}
+  .card .k{color:var(--muted);font-size:11px}
+  .wrap{display:grid;grid-template-columns:220px 1fr;min-height:calc(100vh - 63px)}
+  nav{border-right:1px solid var(--line);padding:12px}
+  nav button{display:flex;align-items:center;gap:9px;width:100%;text-align:left;
+    padding:9px 12px;border:none;background:transparent;color:var(--muted);
+    border-radius:8px;cursor:pointer;margin-bottom:4px;font-size:13px;font-weight:500}
+  nav button:hover{background:var(--panel2);color:var(--text)}
+  nav button.active{background:var(--panel2);color:var(--text);box-shadow:inset 2px 0 0 var(--accent)}
+  nav .sep{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.06em;margin:14px 8px 6px}
+  main{padding:20px;overflow:auto}
+  .view{display:none}
+  .view.active{display:block}
+  h2{font-size:18px;margin:0 0 4px}
+  .hint{color:var(--muted);margin:0 0 18px;font-size:13px}
+  .toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:16px}
+  label{display:flex;flex-direction:column;font-size:12px;color:var(--muted);gap:4px}
+  input,select{background:var(--panel2);border:1px solid var(--line);color:var(--text);
+    border-radius:8px;padding:8px 10px;font-size:13px;min-width:130px}
+  input:focus,select:focus{outline:none;border-color:var(--accent)}
+  button.act{background:var(--accent);color:#fff;border:none;border-radius:8px;padding:9px 16px;
+    font-weight:600;cursor:pointer;font-size:13px}
+  button.act:hover{filter:brightness(1.08)}
+  button.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer;font-size:13px}
+  button.ghost:hover{border-color:var(--accent)}
+  table{width:100%;border-collapse:collapse;background:var(--panel);border-radius:10px;overflow:hidden}
+  th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);font-size:13px}
+  th{color:var(--muted);font-weight:600;background:var(--panel2);position:sticky;top:0}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  tr:hover td{background:#1b2532}
+  .pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600}
+  .pill.draft{background:#263650;color:#9fc1ff}
+  .pill.posted{background:#123a24;color:#86efac}
+  .pill.cancelled{background:#3a1a1a;color:#fca5a5}
+  .rowlab{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+  .removeline{color:var(--danger);background:none;border:none;cursor:pointer;font-size:16px}
+  .notice{padding:10px 14px;border-radius:10px;margin:10px 0;font-size:13px;display:none}
+  .notice.ok{background:#123a24;color:#86efac;display:block}
+  .notice.err{background:#3a1a1a;color:#fca5a5;display:block}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .mt{color:var(--accent2)}
+  .pos{color:#86efac}.neg{color:#fca5a5}
+  .totrow td{font-weight:700;background:var(--panel2)}
+  .foot{color:var(--muted);font-size:12px;margin-top:14px}
+  code{background:#0d1117;padding:1px 6px;border-radius:4px;color:#93c5fd;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">≡</div>
+  <div>
+    <h1>Accounting Engine Desktop</h1>
+    <div class="sub">General Ledger engine ported from ERPNext · SQLite + Electron</div>
+  </div>
+  <div class="cards">
+    <div class="card"><div class="v" id="k-accounts">–</div><div class="k">Accounts</div></div>
+    <div class="card"><div class="v" id="k-journals">–</div><div class="k">Journal Entries</div></div>
+    <div class="card"><div class="v" id="k-invoices">–</div><div class="k">Invoices</div></div>
+  </div>
+</header>
+
+<div class="wrap">
+<nav>
+  <div class="sep">Transactions</div>
+  <button data-view="journal" class="active">✎ Journal Entry</button>
+  <button data-view="invoice">🧾 Sales Invoice</button>
+  <div class="sep">Ledger</div>
+  <button data-view="accounts">▦ Accounts</button>
+  <button data-view="trial">⚖ Trial Balance</button>
+  <button data-view="gl">📒 General Ledger</button>
+  <div class="sep">Reports</div>
+  <button data-view="bs">📊 Balance Sheet</button>
+  <button data-view="pnl">💹 Profit &amp; Loss</button>
+</nav>
+
+<main>
+  <!-- JOURNAL -->
+  <section class="view active" id="view-journal">
+    <h2>Journal Entry</h2>
+    <p class="hint">Enter balanced debit/credit rows. Totals must be equal before posting.</p>
+    <div class="toolbar">
+      <label>Date <input id="je-date" type="date"></label>
+      <label>Remark <input id="je-remark" type="text" placeholder="e.g. Cash received"></label>
+      <button class="act" onclick="addRow()">+ Add row</button>
+    </div>
+    <div id="je-rows"></div>
+    <div class="toolbar" style="margin-top:10px">
+      <button class="act" id="je-post" onclick="postJournal()">Post Journal Entry</button>
+      <span class="hint" id="je-totals"></span>
+    </div>
+    <div class="notice" id="je-msg"></div>
+    <h2 style="margin-top:24px">Posted Entries</h2>
+    <table>
+      <thead><tr><th>Name</th><th>Date</th><th>Remark</th><th>Dr</th><th>Cr</th><th>Status</th><th></th></tr></thead>
+      <tbody id="je-list"></tbody>
+    </table>
+  </section>
+
+  <!-- INVOICE -->
+  <section class="view" id="view-invoice">
+    <h2>Sales Invoice (simplified)</h2>
+    <p class="hint">Posts Dr Receivable / Cr Sales / Cr VAT, plus COGS to stock when a cost is given.</p>
+    <div class="grid2">
+      <div class="toolbar">
+        <label>Customer <input id="si-customer" type="text" value="ACME"></label>
+        <label>Date <input id="si-date" type="date"></label>
+        <label>VAT % <input id="si-tax" type="number" value="15" step="0.1"></label>
+      </div>
+    </div>
+    <div id="si-items"></div>
+    <div class="toolbar" style="margin-top:10px">
+      <button class="act" onclick="addItem()">+ Add item</button>
+      <button class="act" onclick="postInvoice()">Post Invoice</button>
+    </div>
+    <div class="notice" id="si-msg"></div>
+    <h2 style="margin-top:24px">Invoices</h2>
+    <table>
+      <thead><tr><th>Name</th><th>Date</th><th>Customer</th><th>Net</th><th>VAT</th><th>Total</th><th>Status</th></tr></thead>
+      <tbody id="si-list"></tbody>
+    </table>
+  </section>
+
+  <!-- ACCOUNTS -->
+  <section class="view" id="view-accounts">
+    <h2>Chart of Accounts</h2>
+    <p class="hint">The account tree used by the engine.</p>
+    <table><thead><tr><th>Account</th><th>Parent</th><th>Type</th><th>Root</th><th>Group</th></tr></thead>
+    <tbody id="acc-list"></tbody></table>
+  </section>
+
+  <!-- TRIAL BALANCE -->
+  <section class="view" id="view-trial">
+    <h2>Trial Balance</h2>
+    <p class="hint">As of the selected date (blank = all).</p>
+    <div class="toolbar">
+      <label>As of <input id="tb-date" type="date"></label>
+      <button class="ghost" onclick="loadTrial()">Run</button>
+    </div>
+    <table><thead><tr><th>Account</th><th>Root</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Balance</th></tr></thead>
+    <tbody id="tb-list"></tbody>
+    <tfoot><tr class="totrow"><td colspan="2">Total</td><td class="num" id="tb-td">0.00</td><td class="num" id="tb-tc">0.00</td><td class="num" id="tb-tb">0.00</td></tr></tfoot></table>
+  </section>
+
+  <!-- GENERAL LEDGER -->
+  <section class="view" id="view-gl">
+    <h2>General Ledger</h2>
+    <p class="hint">Running balance for one account.</p>
+    <div class="toolbar">
+      <label>Account <input id="gl-account" type="text" placeholder="e.g. Cash"></label>
+      <label>From <input id="gl-from" type="date"></label>
+      <label>To <input id="gl-to" type="date"></label>
+      <button class="ghost" onclick="loadGL()">Run</button>
+      <select id="gl-pick" onchange="document.getElementById('gl-account').value=this.value"></select>
+    </div>
+    <table><thead><tr><th>Date</th><th>Voucher</th><th>Remarks</th><th class="num">Dr</th><th class="num">Cr</th><th class="num">Balance</th></tr></thead>
+    <tbody id="gl-list"></tbody></table>
+  </section>
+
+  <!-- BALANCE SHEET -->
+  <section class="view" id="view-bs">
+    <h2>Balance Sheet</h2>
+    <div class="toolbar"><label>As of <input id="bs-date" type="date"></label><button class="ghost" onclick="loadBS()">Run</button></div>
+    <div class="grid2">
+      <div><h3>Assets</h3><div id="bs-assets"></div></div>
+      <div><h3>Liabilities &amp; Equity</h3><div id="bs-lieq"></div></div>
+    </div>
+    <div class="foot" id="bs-total"></div>
+  </section>
+
+  <!-- P&L -->
+  <section class="view" id="view-pnl">
+    <h2>Profit &amp; Loss</h2>
+    <div class="toolbar">
+      <label>From <input id="pnl-from" type="date"></label>
+      <label>To <input id="pnl-to" type="date"></label>
+      <button class="ghost" onclick="loadPNL()">Run</button>
+    </div>
+    <table><thead><tr><th>Class</th><th>Account</th><th class="num">Amount</th></tr></thead>
+    <tbody id="pnl-list"></tbody></table>
+    <div class="foot" id="pnl-total"></div>
+  </section>
+</main>
+</div>
+
+<script>
+const api = window.api;
+const fmt = (n)=>(Number(n)||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+
+// ---------- navigation ----------
+document.querySelectorAll('nav button').forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+    b.classList.add('active');
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    document.getElementById('view-'+b.dataset.view).classList.add('active');
+    refresh(b.dataset.view);
+  };
+});
+
+// ---------- helpers ----------
+function setDate(id){const d=new Date();const el=document.getElementById(id);if(el&&!el.value)el.value=d.toISOString().slice(0,10);}
+function msg(elId,text,ok){const el=document.getElementById(elId);el.textContent=text;el.className='notice '+(ok?'ok':'err');setTimeout(()=>{el.className='notice';},4000);}
+function el(tag,attrs,children){const n=document.createElement(tag);Object.assign(n,attrs);(children||[]).forEach(c=>n.appendChild(c));return n;}
+
+// ---------- journal entry rows ----------
+function addRow(acct,dr,cr){
+  const rows=document.getElementById('je-rows');
+  const row=document.createElement('div');row.className='rowlab';
+  const acctSel=el('input',{value:acct||'Cash',placeholder:'Account',oninput:updateTotals});
+  const drIn=el('input',{type:'number',value:dr||0,placeholder:'Dr',oninput:updateTotals});
+  const crIn=el('input',{type:'number',value:cr||0,placeholder:'Cr',oninput:updateTotals});
+  const rm=el('button',{className:'removeline',onclick:()=>{row.remove();updateTotals();}},['×']);
+  row.append(acctSel,drIn,crIn,rm);
+  rows.appendChild(row);
+}
+function updateTotals(){
+  const rows=[...document.querySelectorAll('#je-rows .rowlab')];
+  let dr=0,cr=0;
+  rows.forEach(r=>{dr+=Number(r.children[1].value)||0;cr+=Number(r.children[2].value)||0;});
+  document.getElementById('je-totals').textContent=`Dr ${fmt(dr)}  ·  Cr ${fmt(cr)}  ·  Diff ${fmt(Math.abs(dr-cr))}`;
+  return {dr,cr};
+}
+async function postJournal(){
+  const rows=[...document.querySelectorAll('#je-rows .rowlab')];
+  const accounts=rows.map(r=>r.children[0].value.trim());
+  // build two rows only (simple engine demo supports N rows)
+  const entries=rows.map((r,i)=>({
+    account:r.children[0].value.trim(),debit:Number(r.children[1].value)||0,credit:Number(r.children[2].value)||0
+  })).filter(e=>e.account);
+  if(!entries.length)return msg('je-msg','Add at least one row.',false);
+  if(Math.abs(entries.reduce((s,e)=>s+e.debit-e.credit,0))>0.01)return msg('je-msg','Debit and Credit must be equal.',false);
+  try{
+    const name=await api.createJournal({company:'Default Company',postingDate:document.getElementById('je-date').value,remark:document.getElementById('je-remark').value,rows:entries});
+    await api.postJournal(name);
+    msg('je-msg','Posted '+name,true);
+    loadJournals();updateTotals();
+  }catch(e){msg('je-msg',e.message,false);}
+}
+async function loadJournals(){
+  if(!api)return;
+  const list=await api.listJournals();
+  const tb=document.getElementById('je-list');tb.innerHTML='';
+  list.forEach(j=>{
+    const st=j.docstatus===1?'<span class="pill posted">Posted</span>':j.docstatus===2?'<span class="pill cancelled">Cancelled</span>':'<span class="pill draft">Draft</span>';
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${j.name}</td><td>${j.posting_date}</td><td>${j.remark||''}</td><td class="num">${fmt(j.total_debit)}</td><td class="num">${fmt(j.total_credit)}</td><td>${st}</td><td><button class="ghost" onclick="cancel('${j.name}')" ${j.docstatus!==1?'disabled':''}>Cancel</button></td>`;
+    tr.querySelector('button').disabled=j.docstatus!==1;
+    tr.querySelectorAll('button').forEach(b=>{if(b.disabled){b.style.opacity='.4';b.style.cursor='not-allowed';}});
+    tb.appendChild(tr);
+  });
+}
+async function cancel(name){
+  if(!confirm('Cancel '+name+'?'))return;
+  try{await api.cancelJournal(name);msg('je-msg',name+' cancelled.',true);loadJournals();}catch(e){msg('je-msg',e.message,false);}
+}
+
+// ---------- invoice ----------
+function addItem(){
+  const wrap=document.getElementById('si-items');
+  const row=document.createElement('div');row.className='rowlab';
+  const item=el('input',{value:'Widget',placeholder:'Item'});
+  const qty=el('input',{type:'number',value:1,placeholder:'Qty'});
+  const rate=el('input',{type:'number',value:50,placeholder:'Rate'});
+  const cost=el('input',{type:'number',value:0,placeholder:'Cost'});
+  const rm=el('button',{className:'removeline',onclick:()=>row.remove()},['×']);
+  row.append(item,qty,rate,cost,rm);
+  wrap.appendChild(row);
+}
+async function postInvoice(){
+  const items=[...document.querySelectorAll('#si-items .rowlab')].map(r=>({
+    item:r.children[0].value, qty:Number(r.children[1].value)||0, rate:Number(r.children[2].value)||0, cost:Number(r.children[3].value)||0
+  }));
+  if(!items.length)return msg('si-msg','Add at least one item.',false);
+  try{
+    const inv=await api.createInvoice({company:'Default Company',customer:document.getElementById('si-customer').value,postingDate:document.getElementById('si-date').value,taxRate:Number(document.getElementById('si-tax').value)||0,items});
+    await api.postInvoice(inv.name);
+    msg('si-msg','Posted '+inv.name+' · Total '+fmt(inv.grandTotal),true);
+    loadInvoices();
+  }catch(e){msg('si-msg',e.message,false);}
+}
+async function loadInvoices(){
+  if(!api)return;
+  const list=await api.listInvoices();
+  const tb=document.getElementById('si-list');tb.innerHTML='';
+  list.forEach(i=>{
+    const st=i.docstatus===1?'<span class="pill posted">Posted</span>':i.docstatus===2?'<span class="pill cancelled">Cancelled</span>':'<span class="pill draft">Draft</span>';
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${i.name}</td><td>${i.posting_date}</td><td>${i.customer}</td><td class="num">${fmt(i.net_total)}</td><td class="num">${fmt(i.tax_amount)}</td><td class="num">${fmt(i.grand_total)}</td><td>${st}</td>`;
+    tb.appendChild(tr);
+  });
+}
+
+// ---------- accounts ----------
+async function loadAccounts(){
+  if(!api)return;
+  const acc=await api.listAccounts();
+  document.getElementById('k-accounts').textContent=acc.length;
+  const tb=document.getElementById('acc-list');tb.innerHTML='';
+  acc.forEach(a=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${a.name}</td><td>${a.parent_account||''}</td><td>${a.account_type||''}</td><td>${a.root_type}</td><td>${a.is_group?'<span class="pill draft">Group</span>':'Leaf'}</td>`;
+    tb.appendChild(tr);
+  });
+}
+
+// ---------- trial balance ----------
+async function loadTrial(){
+  if(!api)return;
+  const asOf=document.getElementById('tb-date').value||null;
+  const r=await api.trialBalance({company:'Default Company',asOfDate:asOf});
+  const tb=document.getElementById('tb-list');tb.innerHTML='';
+  r.rows.forEach(row=>{
+    const tr=document.createElement('tr');
+    const bal=row.balance;
+    tr.innerHTML=`<td>${row.account}</td><td>${row.root_type||''}</td><td class="num">${fmt(row.debit)}</td><td class="num">${fmt(row.credit)}</td><td class="num ${bal<0?'neg':'pos'}">${fmt(bal)}</td>`;
+    tb.appendChild(tr);
+  });
+  document.getElementById('tb-td').textContent=fmt(r.totals.debit);
+  document.getElementById('tb-tc').textContent=fmt(r.totals.credit);
+  document.getElementById('tb-tb').textContent=fmt(Math.round((r.totals.debit-r.totals.credit)*100)/100);
+}
+
+// ---------- general ledger ----------
+async function loadGL(){
+  if(!api)return;
+  const account=document.getElementById('gl-account').value||'Cash';
+  const from=document.getElementById('gl-from').value||null;
+  const to=document.getElementById('gl-to').value||null;
+  const rows=await api.generalLedger({account,fromDate:from,toDate:to});
+  const tb=document.getElementById('gl-list');tb.innerHTML='';
+  rows.forEach(r=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${r.posting_date}</td><td>${r.voucher_type} ${r.voucher_no}</td><td>${r.remarks||''}</td><td class="num">${fmt(r.debit)}</td><td class="num">${fmt(r.credit)}</td><td class="num ${r.running_balance<0?'neg':'pos'}">${fmt(r.running_balance)}</td>`;
+    tb.appendChild(tr);
+  });
+}
+
+// ---------- balance sheet ----------
+async function loadBS(){
+  if(!api)return;
+  const asOf=document.getElementById('bs-date').value||new Date().toISOString().slice(0,10);
+  const r=await api.balanceSheet(asOf);
+  const a=document.getElementById('bs-assets');a.innerHTML='';
+  const l=document.getElementById('bs-lieq');l.innerHTML='';
+  const block=(host,label,val,rows,attr)=>{
+    host.innerHTML=`<div><strong>${label}</strong> <span class="v pos">${fmt(val)}</span></div>`+
+      rows.map(x=>`<div class="foot" style="display:flex;justify-content:space-between"><span>${x.account}</span><span>${fmt(x.value)}</span></div>`).join('');
+  };
+  block(a,'Total Assets',r.assets,r.rows.filter(x=>x.root_type==='Asset'),'A');
+  block(l,'Total Liabilities',r.liabilities,r.rows.filter(x=>x.root_type==='Liability'),'L');
+  block(l,'Total Equity',r.equity,r.rows.filter(x=>x.root_type==='Equity'),'E');
+  const chk=Math.round((r.assets-(r.liabilities+r.equity))*100)/100;
+  document.getElementById('bs-total').textContent=`Assets ${fmt(r.assets)} = Liabilities ${fmt(r.liabilities)} + Equity ${fmt(r.equity)}  ·  Balanced: ${chk===0?'✓':'✗ (diff '+fmt(chk)+')'}`;
+}
+
+// ---------- pnl ----------
+async function loadPNL(){
+  if(!api)return;
+  const from=document.getElementById('pnl-from').value;
+  const to=document.getElementById('pnl-to').value;
+  const r=await api.profitLoss({fromDate:from,toDate:to});
+  const tb=document.getElementById('pnl-list');tb.innerHTML='';
+  r.rows.forEach(row=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${row.root_type}</td><td>${row.account}</td><td class="num ${row.amount<0?'neg':'pos'}">${fmt(row.amount)}</td>`;
+    tb.appendChild(tr);
+  });
+  document.getElementById('pnl-total').textContent=`Income ${fmt(r.income)} − Expenses ${fmt(r.expense)} = Net Profit ${fmt(r.netProfit)}`;
+}
+
+// ---------- refresh on view ----------
+function refresh(view){
+  if(view==='journal'){loadJournals();}
+  if(view==='invoice'){loadInvoices();}
+  if(view==='accounts'){loadAccounts();}
+  if(view==='trial'){loadTrial();}
+  if(view==='gl'){loadGL();}
+  if(view==='bs'){loadBS();}
+  if(view==='pnl'){loadPNL();}
+}
+
+// ---------- boot ----------
+(async function init(){
+  setDate('je-date');setDate('si-date');setDate('tb-date');
+  setDate('gl-from');setDate('gl-to');
+  setDate('pnl-from');setDate('pnl-to');
+  setDate('bs-date');
+  // default journal rows
+  addRow('Cash',1000,0);addRow('Sales',0,1000);
+  // default invoice items
+  addItem();
+  if(api){
+    const accs=await api.listAccounts();
+    const sel=document.getElementById('gl-pick');
+    accs.filter(a=>!a.is_group).forEach(a=>{const o=document.createElement('option');o.value=a.name;o.textContent=a.name;sel.appendChild(o);});
+    sel.value='Cash';
+    document.getElementById('k-journals').textContent=(await api.listJournals()).length;
+    document.getElementById('k-invoices').textContent=(await api.listInvoices()).length;
+    loadJournals();loadInvoices();
+  }else{
+    document.body.insertAdjacentHTML('afterbegin','<div class="notice err">Preview mode — open this app with <code>npm start</code> (Electron) to interact with the database.</div>');
+  }
+})();
+</script>
+</body>
+</html>

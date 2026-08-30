@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+
+# Build artifacts
+dist/
+release/
+out/
+
+# Native module rebuild cache
+app/.electron-rebuild-cache/
+
+# Database files (user data)
+*.db
+*.db-wal
+*.db-shm
+app/data/*.db
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.log
+.idea/
+.vscode/
+
+# Keep the reference source (copied from ERPNext) all tracked
+!reference/**/node_modules/
